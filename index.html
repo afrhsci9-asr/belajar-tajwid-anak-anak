@@ -1,0 +1,420 @@
+import React, { useState, useEffect } from 'react';
+import { Play, Home, Star, ArrowLeft, BookOpen, Gamepad2, Award, Volume2, CheckCircle2, XCircle } from 'lucide-react';
+
+// --- DATA MATERI TAJWID ---
+const TAJWID_DATA = [
+  {
+    id: 'nun_mati',
+    title: 'Nun Mati & Tanwin',
+    subtitle: 'Hukum nun sukun dan tanwin',
+    icon: '📗',
+    color: 'bg-orange-400',
+    lightColor: 'bg-orange-100',
+    rules: [
+      { 
+        name: 'Izhar Halqi', 
+        desc: 'Dibaca JELAS tanpa berdengung.', 
+        letters: 'ء, ه, ع, ح, غ, خ', 
+        exampleAr: 'مَنْ آمَنَ', 
+        exampleLt: 'Man aamana'
+      },
+      { 
+        name: 'Idgham Bighunnah', 
+        desc: 'Dimasukkan ke huruf depannya dan BERDENGUNG.', 
+        letters: 'ي, ن, م, و', 
+        exampleAr: 'مَنْ يَقُوْلُ', 
+        exampleLt: 'May-yaquulu'
+      },
+      { 
+        name: 'Idgham Bilaghunnah', 
+        desc: 'Dimasukkan ke huruf depannya TANPA dengung.', 
+        letters: 'ل, ر', 
+        exampleAr: 'مِنْ لَدُنْهُ', 
+        exampleLt: 'Mil-ladunhu'
+      },
+      { 
+        name: 'Iqlab', 
+        desc: 'Suara Nun berubah menjadi suara Mim (m).', 
+        letters: 'ب', 
+        exampleAr: 'مِنْ بَعْدِ', 
+        exampleLt: 'Mim ba\'di'
+      },
+      { 
+        name: 'Ikhfa Haqiqi', 
+        desc: 'Dibaca SAMAR-SAMAR dan berdengung.', 
+        letters: 'ت, ث, ج, د, ذ, ز, س, ش, ص, ض, ط, ظ, ف, ق, ك', 
+        exampleAr: 'مِنْ قَبْلِ', 
+        exampleLt: 'Ming qabli'
+      }
+    ]
+  },
+  {
+    id: 'mim_mati',
+    title: 'Hukum Mim Mati',
+    subtitle: 'Hukum saat mim sukun bertemu huruf lain',
+    icon: '📘',
+    color: 'bg-blue-400',
+    lightColor: 'bg-blue-100',
+    rules: [
+      { 
+        name: 'Ikhfa Syafawi', 
+        desc: 'Dibaca samar & dengung saat Mim bertemu Ba.', 
+        letters: 'ب', 
+        exampleAr: 'تَرْمِيهِمْ بِحِجَارَةٍ', 
+        exampleLt: 'Tarmiihim bihiyaarah' 
+      },
+      { 
+        name: 'Idgham Mimi', 
+        desc: 'Mim mati bertemu Mim. Dibaca dengung.', 
+        letters: 'م', 
+        exampleAr: 'لَهُمْ مَا', 
+        exampleLt: 'Lahum-maa' 
+      },
+      { 
+        name: 'Izhar Syafawi', 
+        desc: 'Mim mati bertemu huruf selain Mim & Ba. Dibaca JELAS.', 
+        letters: 'Semua huruf kecuali م dan ب', 
+        exampleAr: 'هُمْ نَائِمُونَ', 
+        exampleLt: 'Hum naa-imuun' 
+      }
+    ]
+  },
+  {
+    id: 'qalqalah',
+    title: 'Hukum Qalqalah',
+    subtitle: 'Huruf yang dibaca memantul',
+    icon: '📙',
+    color: 'bg-purple-400',
+    lightColor: 'bg-purple-100',
+    rules: [
+      { 
+        name: 'Qalqalah Sughra', 
+        desc: 'Pantulan kecil di TENGAN kalimat.', 
+        letters: 'ق, ط, ب, ج, د', 
+        exampleAr: 'يَقْطَعُونَ', 
+        exampleLt: 'Yaq-thouun' 
+      },
+      { 
+        name: 'Qalqalah Kubra', 
+        desc: 'Pantulan besar di AKHIR kalimat (wakaf).', 
+        letters: 'ق, ط, ب, ج, د', 
+        exampleAr: 'مِنْ عَلَقٍ', 
+        exampleLt: 'Min \'alaq (pantul)' 
+      }
+    ]
+  }
+];
+
+// --- BANK SOAL KUIS ---
+const QUIZ_QUESTIONS = [
+  {
+    question: "Huruf apakah yang termasuk dalam Iqlab?",
+    options: ["Alif (أ)", "Ba (ب)", "Ta (ت)"],
+    answer: 1
+  },
+  {
+    question: "Bagaimana cara membaca Izhar Halqi?",
+    options: ["Berdengung", "Samar-samar", "Jelas tanpa dengung"],
+    answer: 2
+  },
+  {
+    question: "Hukum bacaan jika Mim mati bertemu Ba (ب) adalah?",
+    options: ["Ikhfa Syafawi", "Idgham Mimi", "Izhar Syafawi"],
+    answer: 0
+  },
+  {
+    question: "Manakah yang merupakan huruf Idgham Bighunnah?",
+    options: ["Ya, Nun, Mim, Waw", "Lam, Ra", "Hamzah, Ha"],
+    answer: 0
+  },
+  {
+    question: "Huruf Qalqalah (memantul) biasa disingkat dengan 'Baju Di Toko', yaitu huruf...",
+    options: ["Ba, Ta, Tsa", "Ba, Jim, Dal, Tha, Qaf", "Sin, Syin, Shad"],
+    answer: 1
+  }
+];
+
+export default function App() {
+  const [view, setView] = useState('home'); // home, module, quiz, result
+  const [activeModule, setActiveModule] = useState(null);
+  const [stars, setStars] = useState(0);
+
+  // Quiz states
+  const [currentQIndex, setCurrentQIndex] = useState(0);
+  const [score, setScore] = useState(0);
+  const [selectedAnswer, setSelectedAnswer] = useState(null);
+  const [isAnswerChecked, setIsAnswerChecked] = useState(false);
+
+  // Play Text-to-Speech for Arabic
+  const playAudio = (text) => {
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'ar-SA';
+      utterance.rate = 0.8; // Pelan-pelan agar anak jelas mendengarnya
+      window.speechSynthesis.speak(utterance);
+    } else {
+      alert("Maaf, browser kamu tidak mendukung fitur suara ini.");
+    }
+  };
+
+  // Render Home Screen
+  const renderHome = () => (
+    <div className="flex flex-col h-full bg-slate-50 p-6">
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <h1 className="text-3xl font-extrabold text-slate-800 tracking-tight">Halo Teman! 👋</h1>
+          <p className="text-slate-500 font-medium">Ayo belajar Tajwid hari ini</p>
+        </div>
+        <div className="bg-yellow-100 px-4 py-2 rounded-full flex items-center shadow-sm border-2 border-yellow-300">
+          <Star className="text-yellow-500 fill-yellow-500 mr-2" size={24} />
+          <span className="font-bold text-xl text-yellow-700">{stars}</span>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto pb-20">
+        <h2 className="text-xl font-bold text-slate-700 mb-4 flex items-center">
+          <BookOpen className="mr-2 text-indigo-500" /> Pilih Materi Belajar
+        </h2>
+        
+        <div className="grid gap-4 mb-8">
+          {TAJWID_DATA.map((mod) => (
+            <button
+              key={mod.id}
+              onClick={() => { setActiveModule(mod); setView('module'); }}
+              className={`${mod.color} text-white p-5 rounded-3xl shadow-md transform transition active:scale-95 flex items-center justify-between overflow-hidden relative group`}
+            >
+              <div className="absolute top-0 right-0 w-32 h-32 bg-white opacity-10 rounded-full -mr-10 -mt-10 transform group-hover:scale-110 transition"></div>
+              <div className="text-left relative z-10">
+                <h3 className="text-2xl font-bold mb-1">{mod.title}</h3>
+                <p className="text-white text-opacity-90 text-sm font-medium">{mod.subtitle}</p>
+              </div>
+              <div className="text-5xl relative z-10">{mod.icon}</div>
+            </button>
+          ))}
+        </div>
+
+        <div className="bg-indigo-100 rounded-3xl p-6 border-2 border-indigo-200 text-center relative overflow-hidden">
+           <div className="absolute top-0 left-0 w-20 h-20 bg-indigo-200 rounded-full -ml-10 -mt-10 opacity-50"></div>
+           <div className="absolute bottom-0 right-0 w-24 h-24 bg-indigo-200 rounded-full -mr-10 -mb-10 opacity-50"></div>
+           <h2 className="text-xl font-bold text-indigo-800 mb-2 relative z-10">Waktunya Bermain! 🎮</h2>
+           <p className="text-indigo-600 text-sm mb-4 relative z-10">Uji pengetahuan tajwidmu dan kumpulkan Bintang.</p>
+           <button 
+              onClick={() => {
+                setCurrentQIndex(0);
+                setScore(0);
+                setSelectedAnswer(null);
+                setIsAnswerChecked(false);
+                setView('quiz');
+              }}
+              className="bg-indigo-500 text-white w-full py-3 rounded-xl font-bold text-lg shadow-lg transform transition active:scale-95 flex items-center justify-center relative z-10"
+           >
+             <Gamepad2 className="mr-2" /> Mulai Kuis
+           </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  // Render Module (Learning) Screen
+  const renderModule = () => (
+    <div className="flex flex-col h-full bg-slate-50">
+      <div className={`${activeModule.color} p-6 rounded-b-3xl shadow-md text-white`}>
+        <div className="flex items-center justify-between mb-4 mt-2">
+          <button 
+            onClick={() => setView('home')} 
+            className="bg-white bg-opacity-20 p-2 rounded-full hover:bg-opacity-30 transition"
+          >
+            <ArrowLeft size={24} />
+          </button>
+          <div className="bg-white bg-opacity-20 px-3 py-1 rounded-full flex items-center">
+            <Star className="text-yellow-300 fill-yellow-300 mr-1" size={16} />
+            <span className="font-bold text-sm">{stars}</span>
+          </div>
+        </div>
+        <div className="flex items-center">
+          <span className="text-5xl mr-4">{activeModule.icon}</span>
+          <div>
+            <h1 className="text-2xl font-bold leading-tight">{activeModule.title}</h1>
+            <p className="text-white text-opacity-80 text-sm">{activeModule.rules.length} Aturan Bacaan</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        {activeModule.rules.map((rule, idx) => (
+          <div key={idx} className="bg-white rounded-3xl p-5 shadow-sm border-2 border-slate-100">
+            <div className="flex justify-between items-start mb-3">
+              <h3 className="text-xl font-bold text-slate-800">{rule.name}</h3>
+              <span className={`text-xs font-bold px-3 py-1 rounded-full ${activeModule.lightColor} text-slate-700`}>
+                Huruf: {rule.letters}
+              </span>
+            </div>
+            <p className="text-slate-600 text-sm mb-5 leading-relaxed">{rule.desc}</p>
+            
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-100">
+              <p className="text-xs text-slate-400 font-semibold mb-2 uppercase tracking-wider">Contoh Bacaan</p>
+              <div className="flex justify-between items-center">
+                <div>
+                  <p className="text-2xl font-bold text-slate-800 font-arabic text-right mb-1" dir="rtl">{rule.exampleAr}</p>
+                  <p className="text-sm text-slate-500 italic">"{rule.exampleLt}"</p>
+                </div>
+                <button 
+                  onClick={() => playAudio(rule.exampleAr)}
+                  className={`${activeModule.color} text-white p-3 rounded-full shadow-md transform transition hover:scale-105 active:scale-95`}
+                >
+                  <Volume2 size={20} />
+                </button>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+
+  // Render Quiz Screen
+  const renderQuiz = () => {
+    const q = QUIZ_QUESTIONS[currentQIndex];
+
+    const handleAnswer = (index) => {
+      if (isAnswerChecked) return;
+      setSelectedAnswer(index);
+    };
+
+    const checkAnswer = () => {
+      setIsAnswerChecked(true);
+      if (selectedAnswer === q.answer) {
+        setScore(score + 1);
+        playAudio("ممتاز"); // Mumtaz (Excellent) in Arabic
+      } else {
+        playAudio("حاول مرة أخرى"); // Try again
+      }
+    };
+
+    const nextQuestion = () => {
+      if (currentQIndex < QUIZ_QUESTIONS.length - 1) {
+        setCurrentQIndex(currentQIndex + 1);
+        setSelectedAnswer(null);
+        setIsAnswerChecked(false);
+      } else {
+        const starsEarned = score + (selectedAnswer === q.answer ? 1 : 0);
+        setStars(stars + starsEarned);
+        setView('result');
+      }
+    };
+
+    return (
+      <div className="flex flex-col h-full bg-slate-50 p-6">
+        <div className="flex justify-between items-center mb-6">
+          <button onClick={() => setView('home')} className="p-2 bg-slate-200 rounded-full text-slate-600">
+            <XCircle size={24} />
+          </button>
+          <div className="font-bold text-slate-500">Soal {currentQIndex + 1} / {QUIZ_QUESTIONS.length}</div>
+        </div>
+
+        <div className="flex-1 flex flex-col justify-center">
+          <div className="bg-white rounded-3xl p-8 shadow-sm border-2 border-slate-100 text-center mb-8 relative">
+            <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-indigo-500 text-white w-12 h-12 flex items-center justify-center rounded-full text-2xl font-bold shadow-md">
+              ?
+            </div>
+            <h2 className="text-xl font-bold text-slate-800 mt-4 leading-relaxed">{q.question}</h2>
+          </div>
+
+          <div className="space-y-3">
+            {q.options.map((opt, idx) => {
+              let btnClass = "bg-white border-2 border-slate-200 text-slate-700";
+              
+              if (isAnswerChecked) {
+                if (idx === q.answer) {
+                  btnClass = "bg-green-100 border-green-500 text-green-800"; // Correct
+                } else if (idx === selectedAnswer) {
+                  btnClass = "bg-red-100 border-red-500 text-red-800"; // Wrong selected
+                }
+              } else if (selectedAnswer === idx) {
+                btnClass = "bg-indigo-100 border-indigo-500 text-indigo-800"; // Selected
+              }
+
+              return (
+                <button
+                  key={idx}
+                  onClick={() => handleAnswer(idx)}
+                  className={`w-full p-4 rounded-2xl font-bold text-lg transition-all flex items-center justify-between ${btnClass}`}
+                  disabled={isAnswerChecked}
+                >
+                  {opt}
+                  {isAnswerChecked && idx === q.answer && <CheckCircle2 className="text-green-600" />}
+                  {isAnswerChecked && idx === selectedAnswer && idx !== q.answer && <XCircle className="text-red-600" />}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-8">
+          {!isAnswerChecked ? (
+            <button 
+              onClick={checkAnswer}
+              disabled={selectedAnswer === null}
+              className={`w-full py-4 rounded-2xl font-bold text-lg shadow-lg transition-all ${selectedAnswer !== null ? 'bg-indigo-500 text-white active:scale-95' : 'bg-slate-300 text-slate-500 cursor-not-allowed'}`}
+            >
+              Cek Jawaban
+            </button>
+          ) : (
+            <button 
+              onClick={nextQuestion}
+              className="w-full py-4 rounded-2xl font-bold text-lg shadow-lg transition-all bg-green-500 text-white active:scale-95"
+            >
+              {currentQIndex < QUIZ_QUESTIONS.length - 1 ? 'Pertanyaan Selanjutnya ➔' : 'Lihat Hasil! 🎉'}
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  // Render Result Screen
+  const renderResult = () => {
+    return (
+      <div className="flex flex-col h-full bg-indigo-500 p-6 text-center text-white justify-center items-center">
+        <Award size={100} className="text-yellow-300 mb-6 drop-shadow-lg" />
+        <h1 className="text-4xl font-extrabold mb-2">Kuis Selesai!</h1>
+        <p className="text-xl text-indigo-100 mb-8">Kamu menjawab {score} dari {QUIZ_QUESTIONS.length} dengan benar.</p>
+        
+        <div className="bg-white bg-opacity-20 p-6 rounded-3xl mb-12 w-full max-w-xs">
+          <p className="text-indigo-100 font-medium mb-2">Bintang Didapat</p>
+          <div className="flex items-center justify-center text-5xl font-black text-yellow-300 drop-shadow-md">
+            +{score} <Star size={40} className="ml-3 fill-yellow-300" />
+          </div>
+        </div>
+
+        <button 
+          onClick={() => setView('home')}
+          className="bg-white text-indigo-600 w-full max-w-xs py-4 rounded-2xl font-bold text-xl shadow-xl transform transition active:scale-95"
+        >
+          Kembali ke Beranda
+        </button>
+      </div>
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-900 flex justify-center items-center font-sans">
+      {/* Mobile App Container Simulation */}
+      <div className="w-full max-w-md h-[100dvh] sm:h-[850px] sm:rounded-[3rem] overflow-hidden shadow-2xl relative bg-white flex flex-col">
+        {view === 'home' && renderHome()}
+        {view === 'module' && renderModule()}
+        {view === 'quiz' && renderQuiz()}
+        {view === 'result' && renderResult()}
+      </div>
+      
+      {/* Global CSS injected for Arabic font display */}
+      <style dangerouslySetInnerHTML={{__html: `
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&display=swap');
+        .font-arabic {
+          font-family: 'Amiri', serif;
+          line-height: 1.8;
+        }
+      `}} />
+    </div>
+  );
+}
